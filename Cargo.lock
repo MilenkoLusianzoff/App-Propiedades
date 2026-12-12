@@ -1373,8 +1373,11 @@ name = "db"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "api-types",
+ "domain",
  "sqlx",
  "tracing",
+ "uuid",
 ]
 
 [[package]]
@@ -7507,10 +7510,18 @@ dependencies = [
 name = "web"
 version = "0.1.0"
 dependencies = [
+ "api-types",
  "console_error_panic_hook",
+ "db",
+ "domain",
+ "http",
  "leptos",
+ "leptos_axum",
  "leptos_meta",
  "leptos_router",
+ "serde",
+ "tracing",
+ "uuid",
  "wasm-bindgen",
 ]
 

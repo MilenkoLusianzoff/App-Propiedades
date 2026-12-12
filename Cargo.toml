@@ -71,6 +71,7 @@ bin-package = "server"
 lib-package = "web"
 site-root = "target/site"
 site-pkg-dir = "pkg"
+style-file = "crates/web/style/main.css"
 site-addr = "127.0.0.1:3000"
 reload-port = 3001
 lib-features = ["hydrate"]
