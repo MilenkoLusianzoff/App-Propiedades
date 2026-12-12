@@ -7,10 +7,8 @@ WORKDIR /app
 COPY . .
 RUN cargo leptos build --release
 
-FROM debian:bookworm-slim
-RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates \
- && rm -rf /var/lib/apt/lists/*
+# Imagen mínima con glibc y certificados TLS, sin shell ni gestor de paquetes.
+FROM gcr.io/distroless/cc-debian12:nonroot
 WORKDIR /app
 COPY --from=build /app/target/release/server /app/server
 COPY --from=build /app/target/site /app/site
