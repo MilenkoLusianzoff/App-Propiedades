@@ -51,6 +51,40 @@ curl http://127.0.0.1:3000/api/health
 curl -i http://127.0.0.1:3000/api/health/db
 ```
 
+## App de empleados
+
+La app de escritorio (`apps/admin`, GPUI) habla con el servidor por
+`/api/admin`. Mientras no exista el login de empleados, la API se protege con un
+token compartido: el servidor y la app tienen que tener el mismo
+`ADMIN_API_TOKEN` (sin token, el servidor responde 503 en `/api/admin`).
+
+Para probarla con datos de ejemplo:
+
+```sh
+# en .env: ADMIN_API_TOKEN=<un valor largo>, SEED_DEMO=1
+cargo run -p server        # aplica migraciones y carga la cartera de ejemplo
+cargo run -p admin         # en otra terminal, con el mismo .env cargado
+```
+
+En Windows (PowerShell), con el `.env` cargado o las variables definidas a mano:
+
+```powershell
+$env:ADMIN_API_TOKEN = "el-mismo-token-del-servidor"
+cargo run -p admin
+```
+
+Variables de la app: `ADMIN_API_URL` (por defecto `http://127.0.0.1:3000/api`),
+`ADMIN_API_TOKEN`, `ADMIN_TILE_URL` (tiles del mapa, por defecto OpenStreetMap),
+`ADMIN_THEME` (`dia` o `noche`) y `ADMIN_SECTION` (`panel`, `mapa`, `bandeja`,
+`pagos`, `web`).
+
+Los datos de ejemplo (`SEED_DEMO=1`) son 48 lotes en Palermo y Villa Crespo con
+inquilinos, contratos, cuotas y pagos generados relativos a la fecha del día, más
+conversaciones de la bandeja y la cotización del dólar MEP. Nunca activarlo en
+producción. Los tiles del mapa se guardan en la carpeta temporal del sistema; el
+servidor público de OpenStreetMap sirve para desarrollo, pero en producción hay
+que usar un proveedor de tiles propio o pago.
+
 ## Calidad
 
 ```sh

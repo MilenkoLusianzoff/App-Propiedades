@@ -1,6 +1,8 @@
 //! Tipos de dominio compartidos por el servidor, la web y la app de empleados.
 //! Este crate no hace E/S: solo tipos y reglas puras, fáciles de testear.
 
+pub mod fx;
+
 use serde::{Deserialize, Serialize};
 use std::fmt;
 

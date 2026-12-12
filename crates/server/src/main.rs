@@ -1,6 +1,7 @@
 //! Un solo binario sirve la web pública (Leptos SSR), la API JSON que usa la
 //! app de empleados y los webhooks de Mercado Pago, WhatsApp y Gmail.
 
+mod admin;
 mod config;
 mod routes;
 
@@ -13,6 +14,8 @@ use tracing_subscriber::EnvFilter;
 #[derive(Clone)]
 pub struct AppState {
     pub db: Option<db::sqlx::PgPool>,
+    /// Token compartido de la API de empleados (provisorio hasta el login).
+    pub admin_token: Option<String>,
 }
 
 #[tokio::main]
@@ -28,6 +31,9 @@ async fn main() -> anyhow::Result<()> {
         Some(url) => {
             let pool = db::connect(url).await?;
             db::migrate(&pool).await?;
+            if cfg.seed_demo {
+                db::demo::seed(&pool).await?;
+            }
             Some(pool)
         }
         None => {
@@ -35,7 +41,10 @@ async fn main() -> anyhow::Result<()> {
             None
         }
     };
-    let state = AppState { db: pool };
+    let state = AppState {
+        db: pool,
+        admin_token: cfg.admin_api_token.clone(),
+    };
 
     let leptos_options = get_configuration(None)?.leptos_options;
     let addr = leptos_options.site_addr;
