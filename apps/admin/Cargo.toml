@@ -13,3 +13,4 @@ path = "src/main.rs"
 [dependencies]
 gpui.workspace = true
 gpui_platform.workspace = true
+env_logger = "0.11"

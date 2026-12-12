@@ -107,6 +107,9 @@ impl Render for AdminApp {
 }
 
 fn main() {
+    // Logs de GPUI y de la app; nivel con RUST_LOG (por defecto, info).
+    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
+
     let api_base: SharedString = std::env::var("ADMIN_API_URL")
         .unwrap_or_else(|_| "http://127.0.0.1:3000/api".into())
         .into();
