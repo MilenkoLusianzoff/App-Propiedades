@@ -1,0 +1,13 @@
+[package]
+name = "api-types"
+description = "Contratos JSON de la API, compartidos por servidor, web y app de empleados."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+domain.workspace = true
+serde.workspace = true
+uuid.workspace = true
+time.workspace = true

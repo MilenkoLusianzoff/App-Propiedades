@@ -1,0 +1,21 @@
+# Entorno local: PostgreSQL 17 con PostGIS.
+# Uso: docker compose up -d
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_USER: propiedades
+      POSTGRES_PASSWORD: propiedades
+      POSTGRES_DB: propiedades
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U propiedades"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

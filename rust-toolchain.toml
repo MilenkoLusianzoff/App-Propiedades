@@ -1,0 +1,5 @@
+# GPUI sigue siempre la última versión estable de Rust.
+[toolchain]
+channel = "stable"
+components = ["clippy", "rustfmt"]
+targets = ["wasm32-unknown-unknown"]

@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  backend:
+    name: Backend y web
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_USER: propiedades
+          POSTGRES_PASSWORD: propiedades
+          POSTGRES_DB: propiedades
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U propiedades"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://propiedades:propiedades@localhost:5432/propiedades
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - name: Compilar la hidratación a WASM
+        run: cargo build -p web --lib --features hydrate --target wasm32-unknown-unknown
+      - name: Aplicar migraciones en PostGIS
+        run: |
+          cargo install --locked sqlx-cli --no-default-features --features postgres,rustls
+          sqlx migrate run --source crates/db/migrations
+
+  admin:
+    name: App de empleados (GPUI)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Librerías del sistema para GPUI
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+            libx11-xcb-dev libxcb1-dev libvulkan-dev libfontconfig-dev libfreetype-dev \
+            libasound2-dev libssl-dev pkg-config
+      - run: cargo clippy -p admin --all-targets -- -D warnings
