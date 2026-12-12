@@ -249,6 +249,7 @@ version = "0.1.0"
 dependencies = [
  "domain",
  "serde",
+ "serde_json",
  "time",
  "uuid",
 ]
@@ -1373,8 +1374,12 @@ name = "db"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "api-types",
+ "domain",
  "sqlx",
+ "time",
  "tracing",
+ "uuid",
 ]
 
 [[package]]
@@ -5845,6 +5850,7 @@ dependencies = [
  "tower-http 0.7.1",
  "tracing",
  "tracing-subscriber",
+ "uuid",
  "web",
 ]
 

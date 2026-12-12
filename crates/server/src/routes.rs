@@ -9,7 +9,8 @@ pub fn api(state: AppState) -> Router {
     Router::new()
         .route("/health", get(health))
         .route("/health/db", get(health_db))
-        .with_state(state)
+        .with_state(state.clone())
+        .nest("/admin", crate::admin::router(state))
 }
 
 async fn health() -> Json<Health> {
