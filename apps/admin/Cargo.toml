@@ -14,3 +14,14 @@ path = "src/main.rs"
 gpui.workspace = true
 gpui_platform.workspace = true
 env_logger = "0.11"
+# Cliente HTTP bloqueante: corre en el executor de fondo de GPUI, sin tokio.
+ureq = { version = "3.6", features = ["json"] }
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+time.workspace = true
+anyhow.workspace = true
+unicode-segmentation = "1.14"
+log = "0.4"
+api-types.workspace = true
+domain.workspace = true

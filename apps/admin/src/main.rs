@@ -1,134 +1,89 @@
 //! App de escritorio para empleados, hecha con GPUI.
 //!
-//! Habla con el servidor solo a través de la API (`/api`), con login y roles;
-//! nunca se conecta directo a la base. Por ahora es el esqueleto de
-//! navegación: cada sección se completa en las próximas entregas.
+//! Habla con el servidor solo a través de la API (`/api/admin`); nunca se
+//! conecta directo a la base. Variables de entorno:
+//!
+//! - `ADMIN_API_URL`: base de la API (por defecto `http://127.0.0.1:3000/api`).
+//! - `ADMIN_API_TOKEN`: el mismo token que tiene configurado el servidor.
+//! - `ADMIN_TILE_URL`: servidor de tiles del mapa (por defecto OpenStreetMap).
+//! - `ADMIN_THEME`: `dia` o `noche` para forzar el modo al abrir.
+//! - `ADMIN_SECTION`: sección inicial (`panel`, `mapa`, `bandeja`, `pagos`, `web`).
 
-use gpui::{
-    App, Bounds, Context, SharedString, Window, WindowBounds, WindowOptions, div, prelude::*, px,
-    rgb, size,
-};
+mod api;
+mod app;
+mod assets;
+mod format;
+mod input;
+mod theme;
+mod ui;
+mod views;
+
+use gpui::{App, Bounds, WindowAppearance, WindowBounds, WindowOptions, prelude::*, px, size};
 use gpui_platform::application;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Section {
-    Dashboard,
-    Properties,
-    Messages,
-    Payments,
-    Map,
-}
-
-impl Section {
-    const ALL: [Section; 5] = [
-        Section::Dashboard,
-        Section::Properties,
-        Section::Messages,
-        Section::Payments,
-        Section::Map,
-    ];
-
-    fn label(self) -> &'static str {
-        match self {
-            Section::Dashboard => "Dashboard",
-            Section::Properties => "Propiedades",
-            Section::Messages => "Mensajes",
-            Section::Payments => "Pagos",
-            Section::Map => "Mapa",
-        }
-    }
-
-    fn description(self) -> &'static str {
-        match self {
-            Section::Dashboard => "Resumen de cobros, deuda y consultas abiertas.",
-            Section::Properties => "Alta y edición de propiedades publicadas en la web.",
-            Section::Messages => "Bandeja unificada: chat web, WhatsApp y Gmail.",
-            Section::Payments => "Historial de pagos por cliente y por propiedad.",
-            Section::Map => {
-                "Mapa de OpenStreetMap con pines: click abre la propiedad, hover muestra último pago y deuda."
-            }
-        }
-    }
-}
-
-struct AdminApp {
-    current: Section,
-    api_base: SharedString,
-}
-
-impl Render for AdminApp {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let sidebar = div()
-            .flex()
-            .flex_col()
-            .w(px(200.))
-            .h_full()
-            .p_3()
-            .gap_1()
-            .bg(rgb(0x1f2933))
-            .text_color(rgb(0xe4e7eb))
-            .child(div().pb_3().text_lg().child("Inmobiliaria"))
-            .children(Section::ALL.into_iter().map(|section| {
-                let selected = section == self.current;
-                div()
-                    .id(section.label())
-                    .px_2()
-                    .py_1()
-                    .rounded_md()
-                    .cursor_pointer()
-                    .when(selected, |el| el.bg(rgb(0x3e4c59)))
-                    .hover(|el| el.bg(rgb(0x323f4b)))
-                    .child(section.label())
-                    .on_click(cx.listener(move |this, _event, _window, cx| {
-                        this.current = section;
-                        cx.notify();
-                    }))
-            }));
-
-        let content = div()
-            .flex()
-            .flex_col()
-            .flex_1()
-            .p_6()
-            .gap_2()
-            .bg(rgb(0xf5f7fa))
-            .text_color(rgb(0x1f2933))
-            .child(div().text_xl().child(self.current.label()))
-            .child(self.current.description())
-            .child(
-                div()
-                    .text_sm()
-                    .text_color(rgb(0x7b8794))
-                    .child(format!("API: {}", self.api_base)),
-            );
-
-        div().flex().size_full().child(sidebar).child(content)
-    }
-}
+use crate::app::{AdminApp, Section};
+use crate::theme::Theme;
 
 fn main() {
     // Logs de GPUI y de la app; nivel con RUST_LOG (por defecto, info).
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
 
-    let api_base: SharedString = std::env::var("ADMIN_API_URL")
-        .unwrap_or_else(|_| "http://127.0.0.1:3000/api".into())
-        .into();
+    let api_base =
+        std::env::var("ADMIN_API_URL").unwrap_or_else(|_| "http://127.0.0.1:3000/api".into());
+    let token = std::env::var("ADMIN_API_TOKEN")
+        .ok()
+        .filter(|t| !t.is_empty());
+    if token.is_none() {
+        log::warn!("ADMIN_API_TOKEN no está definida: el servidor va a rechazar los pedidos");
+    }
+    let api = api::Api::new(api_base, token);
 
-    application().run(move |cx: &mut App| {
-        let bounds = Bounds::centered(None, size(px(1100.), px(720.)), cx);
-        cx.open_window(
-            WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                ..Default::default()
-            },
-            |_, cx| {
-                cx.new(|_| AdminApp {
-                    current: Section::Dashboard,
-                    api_base,
-                })
-            },
-        )
-        .detach_and_log_err(cx);
-        cx.activate(true);
-    });
+    application()
+        .with_assets(assets::Assets)
+        .run(move |cx: &mut App| {
+            theme::load_fonts(cx);
+            input::bind_keys(cx);
+
+            let dark = match std::env::var("ADMIN_THEME").as_deref() {
+                Ok("noche" | "dark") => true,
+                Ok("dia" | "día" | "light") => false,
+                _ => matches!(
+                    cx.window_appearance(),
+                    WindowAppearance::Dark | WindowAppearance::VibrantDark
+                ),
+            };
+            cx.set_global(if dark { Theme::night() } else { Theme::day() });
+
+            let section = match std::env::var("ADMIN_SECTION").as_deref() {
+                Ok("mapa") => Section::Map,
+                Ok("bandeja") => Section::Inbox,
+                Ok("pagos") => Section::Payments,
+                Ok("web") => Section::Web,
+                _ => Section::Dashboard,
+            };
+
+            let bounds = Bounds::centered(None, size(px(1440.), px(940.)), cx);
+            cx.open_window(
+                WindowOptions {
+                    window_bounds: Some(WindowBounds::Windowed(bounds)),
+                    titlebar: Some(gpui::TitlebarOptions {
+                        title: Some("Inmobiliaria · Empleados".into()),
+                        ..Default::default()
+                    }),
+                    window_min_size: Some(size(px(1024.), px(640.))),
+                    ..Default::default()
+                },
+                move |window, cx| {
+                    cx.new(|cx| {
+                        let mut app = AdminApp::new(api, window, cx);
+                        if section != Section::Dashboard {
+                            app.go(section, cx);
+                        }
+                        app
+                    })
+                },
+            )
+            .detach_and_log_err(cx);
+            cx.activate(true);
+        });
 }
