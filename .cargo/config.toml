@@ -1,0 +1,3 @@
+# Permite `cargo run -p server` sin cargo-leptos (cargo-leptos define lo mismo).
+[env]
+LEPTOS_OUTPUT_NAME = "app-propiedades"
