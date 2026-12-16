@@ -88,6 +88,20 @@ fn Filters(q: CatalogQuery) -> impl IntoView {
         (CatalogSort::PriceDesc, "Mayor precio"),
     ]
     .map(|(s, label)| view! { <option value=s.as_str() selected=q.sort == s>{label}</option> });
+    let active = [
+        q.kind.is_some(),
+        q.min_rooms.is_some(),
+        q.max_price.is_some(),
+        q.sort != CatalogSort::Newest,
+    ]
+    .into_iter()
+    .filter(|on| *on)
+    .count();
+    let toggle_label = if active == 0 {
+        "Filtros".to_string()
+    } else {
+        format!("Filtros ({active})")
+    };
 
     view! {
         <form class="filters" method="get" action="/propiedades">
@@ -106,6 +120,16 @@ fn Filters(q: CatalogQuery) -> impl IntoView {
                     <label><input type="radio" name="op" value="sale" checked=op == Some(Operation::Sale) onchange="this.form.requestSubmit()"/><span>"Venta"</span></label>
                     <label><input type="radio" name="op" value="rent" checked=op == Some(Operation::Rent) onchange="this.form.requestSubmit()"/><span>"Alquiler"</span></label>
                 </fieldset>
+                // En pantallas chicas el resto de los filtros se pliega detrás de
+                // este botón. El checkbox no tiene `name`: no viaja en la URL.
+                <input type="checkbox" id="ver-filtros" class="toggle-input" aria-controls="filtros-extra"/>
+                <label for="ver-filtros" class="btn btn-outline filters-toggle">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M4 6h16M7 12h10M10 18h4"></path>
+                    </svg>
+                    {toggle_label}
+                </label>
+                <div class="filter-extra" id="filtros-extra">
                 <label class="chip-field">
                     <span>"Tipo"</span>
                     <select name="tipo" onchange="this.form.requestSubmit()">
@@ -133,6 +157,7 @@ fn Filters(q: CatalogQuery) -> impl IntoView {
                 </label>
                 <button type="submit" class="btn btn-accent">"Buscar"</button>
                 <a href="/propiedades" class="btn btn-ghost">"Limpiar"</a>
+                </div>
             </div>
         </form>
     }
@@ -154,6 +179,24 @@ fn Results(page: CatalogPage, q: CatalogQuery) -> impl IntoView {
         .collect_view();
 
     view! {
+        // Lista o mapa en celulares y tablets (sin JavaScript); en pantallas
+        // anchas se ven los dos lado a lado.
+        <input type="radio" name="vista" id="vista-lista" class="toggle-input" checked/>
+        <input type="radio" name="vista" id="vista-mapa" class="toggle-input"/>
+        <div class="view-switch" role="group" aria-label="Ver resultados como">
+            <label for="vista-lista" class="view-lista">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path>
+                </svg>
+                "Lista"
+            </label>
+            <label for="vista-mapa" class="view-mapa">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"></path>
+                </svg>
+                "Mapa"
+            </label>
+        </div>
         <div class="results-layout">
             <section class="results-list" aria-labelledby="results-title">
                 <h1 id="results-title" class="results-title">{heading}</h1>

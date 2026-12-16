@@ -36,7 +36,23 @@ pub fn Header() -> impl IntoView {
                         <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
                     </svg>
                 </button>
-                <a href="/cuenta" class="btn btn-ink">"Mi cuenta"</a>
+                <a href="/cuenta" class="btn btn-ink header-account">"Mi cuenta"</a>
+                // En celulares los links van dentro de este menú desplegable
+                // (funciona sin JavaScript).
+                <details class="mobile-menu">
+                    <summary class="icon-btn" aria-label="Abrir el menú">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M4 7h16M4 12h16M4 17h16"></path>
+                        </svg>
+                    </summary>
+                    <nav class="mobile-menu-panel" aria-label="Menú">
+                        <a href="/propiedades?op=sale">"Comprar"</a>
+                        <a href="/propiedades?op=rent">"Alquilar"</a>
+                        <a href="/propiedades">"Mapa"</a>
+                        <a href="#contacto">"Contacto"</a>
+                        <a href="/cuenta" class="btn btn-ink">"Mi cuenta"</a>
+                    </nav>
+                </details>
             </div>
         </header>
     }
@@ -210,7 +226,7 @@ fn project(pins: &[Pin], x_range: (f64, f64), y_range: (f64, f64)) -> Vec<(f64, 
 pub fn PinMap(
     pins: Vec<Pin>,
     /// Zona horizontal donde caen los pines, en % (el inicio deja la izquierda libre).
-    #[prop(default = (8.0, 88.0))]
+    #[prop(default = (14.0, 86.0))]
     x_range: (f64, f64),
     #[prop(default = (12.0, 86.0))] y_range: (f64, f64),
     #[prop(optional)] class: &'static str,

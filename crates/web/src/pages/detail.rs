@@ -128,6 +128,9 @@ fn Detail(page: ListingPage) -> impl IntoView {
         ),
     );
     let mailto = format::mailto_link(&contact, &format!("Consulta: {}", card.title));
+    // Barra fija al pie en celulares: precio y el contacto más directo.
+    let cta = visit.clone().or_else(|| mailto.clone());
+    let cta_price = format::price(card.price, card.operation);
     let no_contact = whatsapp.is_none() && mailto.is_none();
     let pin = vec![Pin::from_card(&card)];
 
@@ -174,5 +177,11 @@ fn Detail(page: ListingPage) -> impl IntoView {
                 </aside>
             </div>
         </div>
+        {cta.map(|href| view! {
+            <div class="mobile-cta">
+                <strong>{cta_price}</strong>
+                <a href=href class="btn btn-accent" target="_blank" rel="noopener">"Pedir una visita"</a>
+            </div>
+        })}
     }
 }
