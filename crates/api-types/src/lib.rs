@@ -1,6 +1,8 @@
 //! Tipos que viajan por la API. Cambiarlos afecta a la web y a la app de
 //! empleados a la vez, así que el compilador avisa en los tres lados.
 
+pub mod catalog;
+
 use domain::{Money, Operation, PropertyKind};
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;

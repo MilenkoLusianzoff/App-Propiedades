@@ -28,6 +28,9 @@ async fn main() -> anyhow::Result<()> {
         Some(url) => {
             let pool = db::connect(url).await?;
             db::migrate(&pool).await?;
+            if cfg.seed_demo {
+                db::seed::properties(&pool).await?;
+            }
             Some(pool)
         }
         None => {
@@ -42,10 +45,26 @@ async fn main() -> anyhow::Result<()> {
     let leptos_routes = generate_route_list(web::App);
 
     let site = Router::new()
-        .leptos_routes(&leptos_options, leptos_routes, {
-            let options = leptos_options.clone();
-            move || web::shell(options.clone())
-        })
+        // Las server functions de la web (bajo /sf) reciben la base y los
+        // datos de contacto como contexto.
+        .leptos_routes_with_context(
+            &leptos_options,
+            leptos_routes,
+            {
+                let pool = state.db.clone();
+                let contact = cfg.contact.clone();
+                move || {
+                    if let Some(pool) = pool.clone() {
+                        provide_context(pool);
+                    }
+                    provide_context(contact.clone());
+                }
+            },
+            {
+                let options = leptos_options.clone();
+                move || web::shell(options.clone())
+            },
+        )
         .fallback(leptos_axum::file_and_error_handler(web::shell))
         .with_state(leptos_options);
 

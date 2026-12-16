@@ -1,6 +1,9 @@
 //! Conexión a la base y migraciones. Las consultas de cada módulo
 //! (propiedades, contratos, pagos, mensajes) se agregan acá.
 
+pub mod catalog;
+pub mod seed;
+
 use anyhow::Context;
 use sqlx::postgres::{PgPool, PgPoolOptions};
 

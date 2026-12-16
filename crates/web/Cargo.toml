@@ -10,12 +10,32 @@ publish.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+api-types.workspace = true
+domain.workspace = true
 leptos.workspace = true
 leptos_meta.workspace = true
 leptos_router.workspace = true
+serde.workspace = true
 wasm-bindgen = { version = "0.2", optional = true }
 console_error_panic_hook = { version = "0.1", optional = true }
+# Solo en el servidor
+db = { workspace = true, optional = true }
+leptos_axum = { workspace = true, optional = true }
+tracing = { workspace = true, optional = true }
+http = { version = "1", optional = true }
+
+# api-types usa uuid con v4; en el navegador necesita una fuente de azar.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+uuid = { workspace = true, features = ["js"] }
 
 [features]
 hydrate = ["leptos/hydrate", "dep:wasm-bindgen", "dep:console_error_panic_hook"]
-ssr = ["leptos/ssr", "leptos_meta/ssr", "leptos_router/ssr"]
+ssr = [
+    "leptos/ssr",
+    "leptos_meta/ssr",
+    "leptos_router/ssr",
+    "dep:db",
+    "dep:leptos_axum",
+    "dep:tracing",
+    "dep:http",
+]

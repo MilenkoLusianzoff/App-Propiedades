@@ -44,6 +44,26 @@ cargo run -p admin                   # app de empleados
 cargo run -p worker                  # tareas en segundo plano
 ```
 
+La web pública necesita `cargo-leptos` (`cargo install --locked cargo-leptos`)
+para compilar los estilos (`crates/web/style/main.css`) y el WASM de hidratación.
+Con `SEED_DEMO=1` el servidor carga 17 propiedades de ejemplo en CABA
+(`crates/db/seeds/properties.sql`).
+
+### Web pública
+
+| Ruta | Qué muestra |
+| --- | --- |
+| `/` | Buscador, recién publicadas, barrios con más oferta y contacto. |
+| `/propiedades` | Resultados con filtros en la URL: `op` (`sale`/`rent`), `tipo`, `q` (barrio o dirección), `amb`, `hasta` + `moneda` (`usd`/`ars`), `orden`. |
+| `/propiedades/{slug}` | Ficha con precio, características, ubicación y contacto por WhatsApp o email. |
+| `/cuenta` | Lugar reservado para la cuenta del cliente (próxima entrega). |
+
+Los precios se muestran en su moneda original y, debajo, convertidos al dólar
+MEP. La cotización sale de la tabla `fx_rates` (la carga la app de empleados);
+mientras no haya, se usa `DOLAR_MEP` del `.env`. Las páginas se renderizan en el
+servidor (sirven sin JavaScript y para buscadores) y se hidratan en el navegador;
+las server functions viven bajo `/sf`.
+
 El servidor aplica las migraciones al arrancar. Para comprobarlo:
 
 ```sh
